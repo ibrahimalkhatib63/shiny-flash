@@ -1,0 +1,82 @@
+feature,area,priority,original,clone,notes
+Sign up with email or phone and password,onboarding,must,yes,partial,Email + username + password + age gate work live. Phone leg needs a paid SMS provider and Ibrahim's yes; not built.
+Log in with username email or phone,auth,must,yes,partial,"Email OR username + password work (login-username edge fn, F13-H1/N1). Phone login needs a paid SMS provider; not built."
+Log out and recover account via official email or phone reset,auth,must,yes,yes,Log out F12-H1. Recovery: /auth/v1/recover accepted (recovery_sent_at set) and the recovery-link landing + new password proven (F13-H9). Real inbox delivery depends on Ibrahim setting Auth Site URL.
+App opens on the Camera,camera,must,yes,yes,App Store + How to Use Snapchat; home of the core loop S20 is the default authed route.
+Capture a photo (tap) or video (press and hold),camera,must,yes,yes,https://help.snapchat.com/hc/en-us/articles/7012326414612-How-do-I-create-a-Snap getUserMedia when allowed; demo still + file picker fallback.
+Flip camera (button or double-tap) and toggle flash,camera,must,yes,yes,"Flip + double-tap flip. Flash: torch where the browser exposes it, otherwise screen flash at capture (F13-H11 with fake camera)."
+Preview a Snap and retake before sending,camera,must,yes,yes,inferred from create/send flow; not observed logged-in Fresh copy: Keep / Retake / Share with. S21.
+Set view timer to 1-10 seconds or unlimited,camera,must,yes,yes,"https://help.snapchat.com/hc/en-us/articles/7012382187412-How-do-I-set-how-many-seconds-my-friends-can-view-my-Snap 1,3,5,7,10 or Open."
+Camera and microphone permission empty/denied states,camera,must,yes,yes,must be designed even though not screenshotted S20 empty state with demo still and file picker.
+Send To: pick one or more friends and send,send,must,yes,yes,https://help.snapchat.com/hc/en-us/articles/7012333443732-How-do-I-send-Snaps S22 Share with.
+Post a Snap to My Story from Send To,stories,must,yes,yes,Send To lists My Story at the top (How to Use Snapchat) My Day checkbox on S22.
+Unopened Snap indicators on the Chat list (photo vs audio/video),chat,must,yes,yes,https://help.snapchat.com/hc/en-us/articles/7012315702548-What-do-the-icons-on-the-Chat-Screen-mean Original status colours; shape plus colour.
+Open a Snap full-screen with countdown; tap next or swipe down to close,chat,must,yes,yes,https://help.snapchat.com/hc/en-us/articles/7012316500372-How-do-I-view-Snaps S25; Escape closes. Swipe-down later on native.
+Delete a direct or group Snap after every recipient has opened it,chat,must,yes,yes,Opened state updates immediately. private.run_expiry_jobs purges media 10 minutes after open (replay window) unless saved in chat or kept in Memories. Scheduled every 15 minutes via pg_cron and on session start.
+Expire unopened Snaps after 31 days,chat,must,yes,yes,"expires_at is set on send (31 days). The expiry job marks leftover pending/delivered rows expired, then purges media when no Memories remain."
+Chat list of friends ordered by recent contact,chat,must,yes,yes,How to Use Snapchat: recency + who you keep in touch with S23.
+One-to-one text Chat,chat,must,yes,yes,App Store + parents.snapchat.com + Chat help S24 composer + Enter to send.
+Auto-delete Chats after the conversation retention window (default 24h after viewed),chat,must,yes,yes,"Default retention 24h_after_view, snapshotted at send. Opening a thread writes message_receipts. Job tombstones unsaved messages after the window (also after_viewing / 7d, and a 31-day cap if never viewed). Proven with a 25h-old probe message. Saved messages are kept."
+Save or unsave a Chat message so everyone in the thread sees it kept,chat,must,yes,yes,https://help.snapchat.com/hc/en-us/articles/7012392635156-How-do-I-save-or-delete-Snapchat-Chat-messages Tap message → Keep / Unsave.
+Delete your own Chat message or Snap (tombstone visible to others),chat,must,yes,yes,same article; cannot delete others' messages Tombstone copy is original.
+Sent / opened / pending Chat status icons,chat,must,yes,yes,Chat Screen Icon Guide; pending if request not accepted S23 status marks.
+Notify the sender when a Snap Chat or Story is screenshotted,privacy,must,yes,yes,Best-effort in-web only: S or PrintScreen on the flash Player and Day player writes screenshot_at. SECURITY DEFINER triggers insert snap_screenshot / story_screenshot for the author (deduped). Live F12-H3 covers the in-app notice. OS or browser chrome captures may not fire; there is no reliable web hook for those.
+Add a friend by username or display name search,friends,must,yes,yes,https://help.snapchat.com/hc/en-us/articles/7012328615828-How-to-Add-Friends-on-Snapchat S30 / S32.
+Accept or ignore an incoming friend request,friends,must,yes,yes,same article (Added Me / Ignore) S30 incoming.
+Remove a friend or block a user (hides chat both ways),friends,must,yes,yes,block also drops Chat access per save/delete article S34; blocked threads hidden in inbox.
+Mutual friends can view default My Story,friends,must,yes,yes,default Story privacy is Friends Days feed filters by accepted friends.
+My Story: Snaps play in posted order and expire after 24 hours,stories,must,yes,yes,Friends' Stories FAQ + deletion article S26/S27; expiry in the store.
+Watch friends' Stories; tap next Snap; swipe to skip Story; swipe down to exit,stories,must,yes,yes,How to Use Snapchat (Chat + Stories screens) S27 tap/keys; swipe later on native.
+Rewatch a friend's Story while it is still live,stories,must,yes,yes,How to Use Snapchat Re-open the Day while it is unexpired.
+Owner can see who viewed My Story and who screenshotted (names up to 200),stories,must,yes,yes,https://help.snapchat.com/hc/en-us/articles/7012288411796-How-can-I-see-who-viewed-My-Story-on-Snapchat S29 caps the name list at 200.
+Delete a Snap from My Story before it expires,stories,must,yes,yes,deletion article S29 delete.
+Set who can see My Story (Friends or Custom); privacy is frozen per Snap at send time,stories,must,yes,yes,"Friends or Custom in Settings. Custom opens a friend checkbox picker that writes story_audience (allow, owner RLS) and stories.privacy. privacy_snapshot is frozen at send. daysFeed and private.can_see_story_item hide custom items unless the viewer is the author or on the allow list; an empty list is only-me. Proven F12-H2. Public is not a Settings option."
+Daily Streak counter when both people send a photo or video Snap; hourglass when it is about to expire,streaks,must,yes,yes,"Trigger on snap_deliveries increments when both accepted friends send a photo/video flash in the window; text does not count. expires_at +24h, hourglass_at 4h before. Expiry job zeroes stale streaks and writes hourglass/expired notices. E2E F09 passed 2026-12-05."
+Save a new Snap to Memories from the preview,memories,must,yes,yes,https://help.snapchat.com/hc/en-us/articles/7012379236244-How-do-I-save-a-Snap-or-Story-to-Memories Keep toggle on S21.
+Browse your own saved Memories,memories,must,yes,yes,App Store Memories pitch; swipe up from Camera S31 grid + empty state.
+Resend a Memory as a Snap to friends or a Story,memories,must,yes,yes,https://help.snapchat.com/hc/en-us/articles/7047485657492-How-do-I-send-a-Snap-from-Memories Select a Keep then Share with.
+In-app and push notifications for new Snaps Chats friend requests and Story views,notifications,must,yes,partial,"In-app list+badge+Realtime, now incl. chat_message/story_view notices. Web Push built (sw.js, push-notify fn, trigger); server send proven vs stub endpoint; real-browser subscribe/delivery UNPROVEN (headless Chromium: push service not available)."
+Report a Snap Story or user,safety,must,yes,yes,Stories screen press-and-hold Report; Community Guidelines Thread menu and Day player.
+Privacy policy Community Guidelines and account deletion / data export hooks,legal,must,yes,partial,"Placeholder pages (/legal/*, marked 'not legal text', F13-H2) + working export-my-data (F13-H3) and delete-account (F13-H10, data verified gone). Real policy/guidelines/terms text must come from Ibrahim; none invented."
+Basic creative tools after capture (text caption doodle simple color overlay),camera,should,yes,yes,"Caption + doodle + colour baked into a jpeg on send (F13-H4, H4b). Photos only; video is sent unedited."
+Simple swipe Filters (original overlays only),camera,should,yes,yes,"Six original CSS filters (chips + swipe), baked on send (F13-H4)."
+Send a photo or video from the device camera roll,camera,should,yes,yes,https://help.snapchat.com/hc/en-us/articles/7047503341204-How-do-I-send-photos-or-videos-from-my-Camera-Roll S20 and S31 file picker.
+Emoji or named friend lists on Send To,send,should,yes,yes,Lists CRUD (/lists) and list rows on Send To select members (F13-H5). RLS own.
+Best Friends ranking (up to eight) pinned on Send To,send,should,yes,partial,"How to Use Snapchat; ranking algorithm is a guess Inner circle is spark-sorted, cap 8, shown on S22."
+Group Chat and sending a Snap to a Group,chat,should,yes,no,send and deletion articles cover Groups
+Presence: friend is in the Chat; typing indicator,chat,should,yes,yes,Realtime broadcast+presence: in-chat and typing indicators across two sessions (F13-H6). No DB writes.
+Voice note in Chat,chat,should,yes,no,widely documented in public guides; confirm in a logged-in session
+Replay a just-opened Snap once,chat,should,yes,yes,https://help.snapchat.com/hc/en-us/articles/7012353175956-How-to-Replay-a-Snap Replay button after the timer; 10-minute window in the fake store.
+Conversation settings: Chat retention and Keep Snaps in Chat for 24 hours,chat,should,yes,yes,Retention select + Keep Snaps toggle persisted (F13-H6); keep_snaps job verified in SQL earlier.
+Add a friend by scanning a QR code (original design not Snapcode trade dress),friends,should,yes,partial,Own QR shown (sf:add:<username>) and add-by-code field works (F13-H7). Camera scanning uses BarcodeDetector where available; untestable headless.
+Optional contact-sync Find Friends with clear consent and delete-synced-contacts,friends,should,yes,no,Add Friends article; privacy-sensitive; off by default in the clone
+Profile: username display name avatar and QR to be added,friends,should,yes,yes,"Display name, username, avatar upload/remove, QR on Me (F13-H7)."
+Search Chats and friends from the camera-down search,friends,should,yes,yes,"Search finds friends, keeps and chat message text (F13-H6)."
+Private or Custom Story for a chosen audience,stories,should,yes,no,public help covers Private / Shared Stories at a high level
+Shared or Group Story that several friends can post to,stories,should,yes,no,deletion article: 1000-snap cap; members save only their own Snaps
+Auto-save My Story Snaps to Memories,memories,should,yes,yes,"https://help.snapchat.com/hc/en-us/articles/7012410535828-How-do-I-get-My-Story-Snaps-to-auto-save-to-Memories Setting on S33, honoured when posting to My Day."
+Build a Story from selected Memories,memories,should,yes,no,https://help.snapchat.com/hc/en-us/articles/7012411359636-How-do-I-create-a-Story-from-Memories
+Save My Story or a single Story Snap to Memories,memories,should,yes,yes,Save a My Day item to Keeps from My Day (F13-H8).
+Arabic + RTL and a small locale set,i18n,should,yes,yes,App Store lists Arabic among 36 languages; UAE audience Default Arabic RTL; English toggle on S33.
+Light / dark appearance,ui,should,yes,yes,Dark / light / system toggle persisted (F13-H3).
+Slim web Chat client (later),chat,could,yes,no,web.snapchat.com is login-gated; not mapped
+Realtime AR Lenses (face and world),camera,could,yes,no,hard; do not import the community Lens catalogue
+Avatar / cartoon character system with original art,profile,could,yes,no,Bitmoji is licensed third-party art — skip their assets
+Voice and video calls (including group),chat,could,yes,no,App Store: video chat up to 16; out of v1 slice
+Location sticker or meetup in 1:1 Chat,chat,could,yes,no,What can I send in Chat
+Group Chat Streaks,streaks,could,yes,no,mentioned in the Streaks article (most members must Snap daily)
+Paid streak restore,streaks,could,yes,no,listed as IAP on the App Store; skip in v1
+My Eyes Only passcode vault inside Memories,memories,could,yes,no,https://help.snapchat.com/hc/en-us/articles/7012317537556-How-does-My-Eyes-Only-work
+Friendship profile charms and private shared history,friends,could,yes,no,App Store Friendship Profile; not required for the core loop
+Public Story / follow creators / Discover publisher shows,stories,could,yes,no,licensed / network content; out of core slice
+Submit or watch a public short-video feed (Spotlight),content,could,yes,no,out of this core-loop rebuild; public web viewer already mapped in the 2026-11-03 pass
+Map with optional live location and Ghost Mode,map,could,yes,no,out of this core-loop rebuild
+Paid subscription extras (boosts custom icons extra replays),monetization,could,yes,no,Snapchat+; not the core loop
+In-app AI chatbot,chat,could,yes,no,My AI is out of scope; their model and retention rules are not ours
+Official Snapchat wordmark logo Snapcode design or marketing copy,brand,skip,yes,skip,rebuild features and UX patterns only
+Bitmoji characters and Friendmoji art,brand,skip,yes,skip,licensed catalogue you cannot ship
+Community Lens catalogue Lens Studio and Camera Kit content,ar,skip,yes,skip,their creative network is not yours
+Licensed music catalogue and Original / publisher shows,content,skip,yes,skip,licensed content
+Existing Snapchat social graph and any account's private activity,network,skip,yes,skip,public sources only; never log in to or probe someone else's account
+Ads Manager ad network and business tools,business,skip,yes,skip,out of the core loop
+Spectacles or other hardware,hardware,skip,yes,skip,hardware
